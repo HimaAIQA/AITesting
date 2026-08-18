@@ -1,0 +1,9 @@
+# Secrets / local config
+config.json
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
