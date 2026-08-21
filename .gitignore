@@ -2,6 +2,10 @@
 **/config.json
 **/.env
 
+# Maven
+**/target/
+**/testng-results/
+
 # Python
 __pycache__/
 *.py[cod]
