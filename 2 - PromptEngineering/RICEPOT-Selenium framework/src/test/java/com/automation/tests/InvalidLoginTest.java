@@ -8,13 +8,10 @@ public class InvalidLoginTest extends BaseTest {
 
     @Test
     public void validateInvalidLogin() {
-        String userName = "User123";
-        String password = "Password123";
-
         try {
             LoginPage loginPage = new LoginPage(driver);
-            loginPage.open();
-            loginPage.doLogin(userName + "invalid", password + "invalid");
+            loginPage.open(getUrl());
+            loginPage.doLogin(getUsername() + "invalid", getPassword() + "invalid");
             String state = loginPage.getLoginState();
             Assert.assertTrue("error".equals(state) || "pending".equals(state), "Expected invalid login flow to trigger an error state");
         } catch (Exception e) {

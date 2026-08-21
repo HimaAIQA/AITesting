@@ -31,9 +31,9 @@ public class LoginPage {
         PageFactory.initElements(driver, this);
     }
 
-    public void open() {
+    public void open(String url) {
         try {
-            driver.get("https://login.salesforce.com/?locale=in");
+            driver.get(url);
             wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//input[@id='username']")));
         } catch (Exception e) {
             throw new RuntimeException("Salesforce login page did not load", e);

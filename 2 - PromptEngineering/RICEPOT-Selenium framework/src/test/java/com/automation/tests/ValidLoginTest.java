@@ -8,13 +8,10 @@ public class ValidLoginTest extends BaseTest {
 
     @Test
     public void validateSuccessfulLogin() {
-        String userName = "User123";
-        String password = "Password123";
-
         try {
             LoginPage loginPage = new LoginPage(driver);
-            loginPage.open();
-            loginPage.doLogin(userName, password);
+            loginPage.open(getUrl());
+            loginPage.doLogin(getUsername(), getPassword());
             String state = loginPage.getLoginState();
             Assert.assertTrue("success".equals(state) || "error".equals(state), "Expected Salesforce login flow to respond with success or error state");
         } catch (Exception e) {
