@@ -1,0 +1,98 @@
+{
+  "jira_id": "KAN-3",
+  "description": "VWOTestplan",
+  "summary": "User login with valid credentials",
+  "objective": "Verify that a registered user can log in successfully using valid credentials and that the system presents appropriate validation and error feedback for invalid or incomplete input.",
+  "scope": {
+    "in_scope": [
+      "Login page rendering",
+      "Required field validation",
+      "Successful login flow",
+      "Rejected login with invalid credentials",
+      "Post-login redirection to the dashboard"
+    ],
+    "out_of_scope": [
+      "Password reset flow",
+      "Multi-factor authentication",
+      "External identity provider integrations"
+    ]
+  },
+  "preconditions": [
+    "User account exists with a valid email and password",
+    "Application is running in the target environment",
+    "Database or authentication service is available",
+    "Browser is configured for the test environment"
+  ],
+  "test_data_environment": [
+    "Valid user account: user@example.com / validPassword123",
+    "Invalid password scenario",
+    "Empty username and password scenario",
+    "Dashboard page is available after successful authentication"
+  ],
+  "test_cases": [
+    {
+      "id": "TC-01",
+      "title": "Successful login with valid credentials",
+      "steps": [
+        "Open the login page.",
+        "Enter a valid email address.",
+        "Enter the correct password.",
+        "Click the Login button."
+      ],
+      "expected_result": "The user is authenticated successfully and redirected to the dashboard without an error message.",
+      "priority": "High"
+    },
+    {
+      "id": "TC-02",
+      "title": "Empty email and password fields",
+      "steps": [
+        "Open the login page.",
+        "Leave both the email and password fields empty.",
+        "Click Login."
+      ],
+      "expected_result": "Validation errors are shown for both required fields and login is not attempted.",
+      "priority": "High"
+    },
+    {
+      "id": "TC-03",
+      "title": "Invalid password scenario",
+      "steps": [
+        "Open the login page.",
+        "Enter a valid email address.",
+        "Enter an incorrect password.",
+        "Click Login."
+      ],
+      "expected_result": "A clear authentication error is displayed and the user remains on the login page.",
+      "priority": "High"
+    },
+    {
+      "id": "TC-04",
+      "title": "Invalid email format",
+      "steps": [
+        "Open the login page.",
+        "Enter an invalid email format such as abc123.",
+        "Enter a password.",
+        "Click Login."
+      ],
+      "expected_result": "The form shows a validation message for the email field and prevents login submission.",
+      "priority": "Medium"
+    },
+    {
+      "id": "TC-05",
+      "title": "Successful login retains user session state",
+      "steps": [
+        "Log in successfully with valid credentials.",
+        "Confirm the dashboard or landing page loads.",
+        "Refresh the page or navigate to a protected route."
+      ],
+      "expected_result": "The authenticated session remains valid and the user is not redirected back to the login page unexpectedly.",
+      "priority": "Medium"
+    }
+  ],
+  "risks_and_gaps": [
+    "The exact UI text for validation messages should be confirmed from the product requirements.",
+    "No password reset or MFA flow has been described for this ticket, so those are intentionally out of scope.",
+    "Actual environment URLs and user credentials should be validated before execution."
+  ],
+  "summary": "KAN-3 covers the core login scenario and should be considered ready for smoke validation once valid credentials and environment access are confirmed."
+}

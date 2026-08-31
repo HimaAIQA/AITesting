@@ -40,20 +40,33 @@ def extract_json_payload(response_text: str):
         return None
 
 
+def truncate_text(value: str, max_chars: int = 3000) -> str:
+    if value is None:
+        return ""
+    cleaned = re.sub(r"\s+", " ", str(value)).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    return cleaned[: max_chars - 3].rstrip() + "..."
+
+
 def build_prompt(ticket: dict, template: str) -> str:
+    description = truncate_text(ticket.get('description')) or 'No description provided.'
+    acceptance = truncate_text(ticket.get('acceptance_criteria')) or 'No acceptance criteria provided.'
+    labels = ', '.join(ticket.get('labels', [])) or 'None'
+
     return f"""JIRA ISSUE DATA
 ----------------
 Key: {ticket['key']}
 Summary: {ticket['summary']}
 Status: {ticket['status']}
-Labels: {', '.join(ticket.get('labels', [])) or 'None'}
+Labels: {labels}
 Issue Type: {ticket.get('issuetype', 'Unknown')}
 
 Description:
-{ticket.get('description') or 'No description provided.'}
+{description}
 
 Acceptance Criteria:
-{ticket.get('acceptance_criteria') or 'No acceptance criteria provided.'}
+{acceptance}
 
 ----------------
 PROMPT TEMPLATE

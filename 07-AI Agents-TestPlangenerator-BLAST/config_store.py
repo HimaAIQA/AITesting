@@ -1,4 +1,4 @@
-import json
+﻿import json
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -11,8 +11,9 @@ DEFAULTS = {
     "jira_api_token": "",
     "provider": "groq",
     "groq_api_key": "",
+    "groq_model": "groq/compound",
     "ollama_url": "http://localhost:11434",
-    "ollama_model": "gemma3:1b",
+    "ollama_model": "llama3.1:8b",
 }
 
 
@@ -37,10 +38,14 @@ def _seed_from_env() -> dict:
             seeded["jira_api_token"] = value
         elif key in {"GROQ_API_KEY", "groq_api_key", "Groq_TToken"} and value:
             seeded["groq_api_key"] = value
+        elif key in {"GROQ_MODEL", "groq_model"} and value:
+            seeded["groq_model"] = value
         elif key in {"OLLAMA_URL", "ollama_url"} and value:
             seeded["ollama_url"] = value
         elif key in {"OLLAMA_MODEL", "ollama_model"} and value:
             seeded["ollama_model"] = value
+        elif key in {"PROVIDER", "provider"} and value:
+            seeded["provider"] = value
     return seeded
 
 
@@ -67,7 +72,7 @@ def save_config(settings: dict) -> None:
 def is_configured() -> bool:
     c = load_config()
     jira_ok = bool(c["jira_url"] and c["jira_email"] and c["jira_api_token"])
-    provider = c.get("provider", "groq")
+    provider = c.get("provider", "ollama")
     if provider == "groq":
         return jira_ok and bool(c.get("groq_api_key"))
     return jira_ok and bool(c.get("ollama_url"))
@@ -85,8 +90,9 @@ def get_jira_credentials() -> dict:
 def get_llm_config() -> dict:
     c = load_config()
     return {
-        "provider": c.get("provider", "groq"),
+        "provider": c.get("provider", "ollama"),
         "groq_api_key": c.get("groq_api_key", ""),
+        "groq_model": c.get("groq_model", "groq/compound"),
         "ollama_url": c.get("ollama_url", "http://localhost:11434"),
-        "ollama_model": c.get("ollama_model", "gemma3:1b"),
+        "ollama_model": c.get("ollama_model", "llama3.1:8b"),
     }
