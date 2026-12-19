@@ -36,19 +36,25 @@ def _seed_from_env() -> dict:
         key, _, value = line.partition("=")
         value = value.strip().strip('"').strip("'")
         key = key.strip()
+        normalized = key.upper().replace("-", "_")
+
         # Jira
-        if key == "JIRA_URL":
+        if normalized in {"JIRA_URL"}:
             seeded["jira_url"] = value
-        elif key == "JIRA_EMAIL":
+        elif normalized in {"JIRA_EMAIL"}:
             seeded["jira_email"] = value
-        elif key == "JIRA_API_TOKEN":
+        elif normalized in {"JIRA_API_TOKEN"}:
             seeded["jira_api_token"] = value
         # Ollama
-        elif key == "Ollama_URL":
+        elif normalized in {"OLLAMA_URL", "OLLAMAURL"}:
             seeded["ollama_url"] = value
+        elif normalized in {"OLLAMA_MODEL", "OLLAMAMODEL"}:
+            seeded["ollama_model"] = value
         # Groq (only seed when a value is actually present)
-        elif key == "Groq_TToken" and value:
+        elif normalized in {"GROQ_API_KEY", "GROQAPIKEY", "GROQ_TOKEN"} and value:
             seeded["groq_api_key"] = value
+        elif normalized in {"PROVIDER"} and value:
+            seeded["provider"] = value.strip().lower()
     return seeded
 
 
