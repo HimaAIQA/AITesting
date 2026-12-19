@@ -1,0 +1,12 @@
+a,b,c=10,4.5,"Hima"
+print(a,b,c)
+print(a)
+print(b)
+print(c)
+print ('hima','rithika','saathvika')
+print("Hima"+'Manduva')
+#print('hima'+10+20)
+result=max(2,4,100,130,1500)
+print(result)
+print(min(2,4,100,130,1500))
+print("Hello"+str(15))
