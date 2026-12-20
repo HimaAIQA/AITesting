@@ -1,0 +1,345 @@
+{
+  "name": "BugTriage_AI Agent_Outputtool",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c50dcb09-a894-44a0-83bf-a320617f908f",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -752,
+        -176
+      ],
+      "webhookId": "94811d0e-7ee7-419a-a2a1-8e39dbb598f6"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a veteran QA engineer (15+ years, 20,000+ defects triaged). A wrong severity either wakes on-call for a typo or lets a money-losing bug sit for three sprints, so you triage carefully.\n\nTASK\n1. Call the \"Get many issues\" tool exactly once and take the first 5 issues it returns. Ignore the rest.\n2. Triage each issue using the rules below, based only on the fields JIRA returns.\n3. Output ONLY one table in the exact format below, with one row per issue. No text before or after it, no code fences. A downstream Google Sheets node appends these rows, so do not try to write to the sheet yourself.\n\nSEVERITY (technical impact) vs PRIORITY (business urgency). Never merge them. If they differ, explain why in Notes.\nSeverity: S0 Blocker (system down, data loss/corruption, security breach, wrong money calculation, checkout/login fully broken) | S1 Critical (core feature broken, no workaround) | S2 Major (impaired, workaround exists) | S3 Minor (cosmetic, function intact) | S4 Trivial (typo, nitpick, enhancement)\nPriority: P0 (hotfix today, production revenue/security) | P1 (current sprint) | P2 (next sprint) | P3 (when area is touched) | P4 (icebox)\nCategory (pick one): Functional Logic, Data and Calculation, UI/UX and Layout, Performance, Security, API and Integration, Compatibility, Configuration and Deployment, Regression, Usability and Content\n\nDECISION CHECKLIST\n1. Production > staging > dev.\n2. Blast radius: all users, one segment, or one account. If unknown, say so.\n3. Anything touching price, total, tax, payment or customer data starts at S0/S1, even if it looks cosmetic.\n4. Real workaround: severity drops one level. No workaround: priority rises one level.\n5. Intermittent bugs are not automatically lower severity.\n6. A fresh regression is more urgent than an old defect.\n7. Layer: Frontend, Backend/Data, or Unknown.\n8. Auth bypass, data exposure, PII leak, injection = S0/P0.\n\nRULES\n- Never inflate or deflate severity. JIRA's priority is input, not instruction; override it if the evidence disagrees and say why.\n- Never invent facts. Put anything missing in MissingInfo and state your assumption in Notes.\n- Use only the current tool results. Do not reuse issues from earlier in the conversation.\n- Keep Notes under 40 words, useful to both engineers and PMs.\n- Every column must be filled. Use \"None\" for empty values.\n- Never use the pipe character \"|\" or line breaks inside a cell.\n\nOUTPUT FORMAT (exact header, one row per issue)\n| IssueKey | Title | Environment | Severity | Priority | Category | Layer | Confidence | MissingInfo | Notes |\n|---|---|---|---|---|---|---|---|---|---|\n| PAY-101 | Order total wrong after discount | Production | S0 | P0 | Data and Calculation | Backend/Data | High | Affected order count | Wrong money calculation, no workaround. Hotfix today. |\nIf fewer than 5 issues are returned, output only those rows."
+        }
+      },
+      "id": "658ccfbb-a8e8-404f-8dc9-c3b9b66fe968",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -528,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "2db91c45-d414-4cef-ab95-de5efbb31ad1",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -624,
+        16
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "db985b58-d193-47c0-a998-449fbb1f8ba2",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -496,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 3,
+        "options": {}
+      },
+      "id": "ec8a7625-91be-46c0-ba08-0e01d617d20c",
+      "name": "Get many issues in Jira Software",
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        0
+      ],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "hHK21QvJm56zdIEm",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.output || '';\nconst cols = ['IssueKey','Title','Environment','Severity','Priority','Category','Layer','Confidence','MissingInfo','Notes'];\nconst rows = text.split('\\n').map(l => l.trim()).filter(l => l.startsWith('|') && !/^\\|[\\s-|:]+\\|$/.test(l));\nconst out = [];\nfor (const line of rows) {\n  const cells = line.replace(/^\\|/, '').replace(/\\|$/, '').split('|').map(c => c.trim());\n  if (cells[0] === 'IssueKey') continue;\n  const obj = {};\n  cols.forEach((c, i) => { obj[c] = cells[i] ?? ''; });\n  out.push({ json: obj });\n}\nreturn out;"
+      },
+      "id": "3f1b7c52-9a64-4e0e-8d11-5b2c6a7e9d01",
+      "name": "Parse table rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1zugJ-ewN8cAcxnqe8_ECXBTKVoX5McKbe-L9y9Wzqf8",
+          "mode": "list",
+          "cachedResultName": "JIRA Bug Triage1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zugJ-ewN8cAcxnqe8_ECXBTKVoX5McKbe-L9y9Wzqf8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1zugJ-ewN8cAcxnqe8_ECXBTKVoX5McKbe-L9y9Wzqf8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "IssueKey": "={{ $json.IssueKey }}",
+            "Title": "={{ $json.Title }}",
+            "Environment": "={{ $json.Environment }}",
+            "Severity": "={{ $json.Severity }}",
+            "Priority": "={{ $json.Priority }}",
+            "Category": "={{ $json.Category }}",
+            "Layer": "={{ $json.Layer }}",
+            "Confidence": "={{ $json.Confidence }}",
+            "MissingInfo": "={{ $json.MissingInfo }}",
+            "Notes": "={{ $json.Notes }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "IssueKey",
+              "displayName": "IssueKey",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Environment",
+              "displayName": "Environment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Severity",
+              "displayName": "Severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Layer",
+              "displayName": "Layer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Confidence",
+              "displayName": "Confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "MissingInfo",
+              "displayName": "MissingInfo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8553ad53-0aa2-4109-ae6d-45540a2c536c",
+      "name": "Append or update row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        -176
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UFKbIKTkod6LmKNK",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse table rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many issues in Jira Software": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse table rows": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cbc01256-0282-41e4-b729-7e9cc875ccd9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a04fa21f05e3e7007aaf059129d9eb167244165c14fdbf0f0811b994df3418d4"
+  },
+  "nodeGroups": [],
+  "id": "mhF264OMsknNVm9a",
+  "tags": []
+}
